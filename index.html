@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuerteventura</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c4a6e">
+<style>
+  :root {
+    --sand: #fdf6ec; --card: #ffffff; --ink: #1f2937; --muted: #8a7f6f;
+    --sun: #f59e0b; --sun-deep: #ea8c00; --ocean: #0284c7; --ocean-deep: #0c4a6e;
+    --good: #16a34a; --line: #f0e7d8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--sand); color: var(--ink);
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  header {
+    background: linear-gradient(160deg, #fbbf24 0%, #f97316 35%, #0284c7 78%, #0c4a6e 100%);
+    color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px 22px;
+    border-radius: 0 0 26px 26px;
+  }
+  header h1 { font-size: 26px; letter-spacing: .3px; }
+  header .sub { opacity: .92; font-size: 14px; margin-top: 4px; }
+  main { padding: 16px 14px 8px; max-width: 640px; margin: 0 auto; }
+  .card {
+    background: var(--card); border-radius: 18px; padding: 16px;
+    box-shadow: 0 2px 10px rgba(120, 90, 20, .08); margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+  /* countdown */
+  .bigdays { text-align: center; padding: 6px 0 2px; }
+  .bigdays .num { font-size: 76px; font-weight: 800; line-height: 1; color: var(--sun-deep); font-variant-numeric: tabular-nums; }
+  .bigdays .lbl { font-size: 16px; color: var(--muted); margin-top: 4px; }
+  .hms { text-align: center; font-size: 20px; font-weight: 600; color: var(--ocean-deep); margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .weeks { text-align: center; font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; margin-top: 14px; overflow: hidden; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--sun), var(--ocean)); border-radius: 6px; transition: width .4s; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+  /* itinerary */
+  .leg-day { font-size: 13px; font-weight: 700; color: var(--ocean-deep); text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 4px; }
+  .leg-day:first-child { margin-top: 0; }
+  .leg { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .leg:last-child { border-bottom: none; }
+  .leg .tm { flex: 0 0 52px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sun-deep); font-size: 14.5px; }
+  .leg .ic2 { flex: 0 0 24px; text-align: center; font-size: 17px; }
+  .leg .what { flex: 1; font-size: 14.5px; }
+  .leg .what small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  /* weather */
+  .wx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wx {
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; text-align: center;
+  }
+  .wx .place { font-weight: 700; font-size: 14px; }
+  .wx .now { font-size: 34px; font-weight: 800; margin: 4px 0 0; }
+  .wx .now small { font-size: 16px; font-weight: 600; color: var(--muted); }
+  .wx .desc { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .wx .day { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 4px; color: var(--ink); }
+  .wx .day .dn { color: var(--muted); width: 30px; text-align: left; }
+  .wx .day .mm { font-variant-numeric: tabular-nums; }
+  .wx-diff { text-align: center; margin-top: 10px; font-size: 14px; }
+  .wx-diff b { color: var(--sun-deep); }
+  .wx-upd { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  /* lists */
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .row .txt { flex: 1; font-size: 15.5px; }
+  .row.done .txt { text-decoration: none; color: var(--muted); }
+  .chk {
+    width: 26px; height: 26px; min-width: 26px; border-radius: 8px; border: 2px solid #d8ccb6;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #fff; cursor: pointer;
+  }
+  .row.done .chk { background: var(--good); border-color: var(--good); }
+  .del { border: none; background: none; color: #cbb; font-size: 18px; padding: 4px 6px; cursor: pointer; }
+  .cat-h { font-size: 13px; font-weight: 700; color: var(--ocean-deep); text-transform: uppercase; letter-spacing: .6px; margin: 14px 0 2px; }
+  .cat-h:first-child { margin-top: 0; }
+  .mode {
+    border: none; background: #f3ede0; border-radius: 8px; font-size: 15px;
+    padding: 3px 7px; cursor: pointer; line-height: 1;
+  }
+  .mode.ship { background: #e6f4fd; }
+  .filters { display: flex; gap: 6px; margin: 10px 0 4px; }
+  .filters button {
+    border: 1px solid var(--line); background: #fffdf8; color: var(--muted);
+    border-radius: 20px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .filters button.active { background: var(--ocean-deep); border-color: var(--ocean-deep); color: #fff; }
+  .info-txt { font-size: 14px; line-height: 1.55; }
+  .info-txt p { margin-bottom: 8px; }
+  .info-txt .addr {
+    background: #fffdf8; border: 1px dashed #d8ccb6; border-radius: 12px;
+    padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin: 8px 0;
+  }
+  .info-txt .warn { color: #b45309; font-size: 13px; }
+  /* paket-fotos */
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .photo-thumb { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); cursor: pointer; }
+  .photo-thumb img { width: 100%; height: 90px; object-fit: cover; display: block; }
+  .photo-thumb .pd {
+    position: absolute; left: 0; right: 0; bottom: 0; font-size: 10.5px; color: #fff;
+    background: rgba(0,0,0,.45); padding: 2px 6px; text-align: center;
+  }
+  .photo-view {
+    position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 50;
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
+  }
+  .photo-view.open { display: flex; }
+  .photo-view img { max-width: 100%; max-height: 75vh; border-radius: 12px; }
+  .photo-view .pv-date { color: #fff; opacity: .8; font-size: 13px; margin-top: 10px; }
+  .photo-view .pv-btns { display: flex; gap: 10px; margin-top: 14px; }
+  .photo-view .btn.danger { background: #dc2626; }
+  .addline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .addline input, .addline select {
+    flex: 1 1 140px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+    font-size: 15px; background: #fffdf8; color: var(--ink); min-width: 0;
+  }
+  .addline select { flex: 0 0 auto; }
+  .btn {
+    border: none; border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 600;
+    background: var(--ocean); color: #fff; cursor: pointer;
+  }
+  .btn.ghost { background: var(--line); color: var(--ink); font-weight: 500; }
+  .progress-note { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .pack-import { margin: 12px 0; padding: 12px; background: #fffdf8; border: 1px solid var(--line); border-radius: 12px; }
+  .pack-import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pack-import .btn { flex: 1 1 auto; min-height: 44px; }
+  .pack-import-status { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--ocean-deep); }
+  .pack-import-status.error { color: #b91c1c; }
+  .pack-import-status:empty { display: none; }
+  /* ideas */
+  .idea { padding: 11px 2px; border-bottom: 1px solid var(--line); }
+  .idea:last-child { border-bottom: none; }
+  .idea-top { display: flex; align-items: center; gap: 8px; }
+  .idea-top .t { flex: 1; font-size: 15.5px; font-weight: 600; }
+  .idea.done .t { color: var(--muted); text-decoration: line-through; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #e6f4fd; color: var(--ocean-deep); white-space: nowrap; }
+  .tag.Essen { background: #fdeee6; color: #b45309; }
+  .tag.Strand { background: #fdf3d7; color: #92400e; }
+  .tag.Natur { background: #e5f6e9; color: #166534; }
+  .heart { border: none; background: none; font-size: 19px; cursor: pointer; filter: grayscale(1); opacity: .45; padding: 2px 4px; }
+  .heart.on { filter: none; opacity: 1; }
+  .idea .d { font-size: 13px; color: var(--muted); margin-top: 3px; padding-left: 2px; }
+  /* budget */
+  .bud-sum { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; gap: 6px; margin-bottom: 6px; }
+  .bud-sum .v { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bud-sum .l { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .bud-sum .rest .v { color: var(--good); }
+  .bud-sum .rest.neg .v { color: #dc2626; }
+  .exp-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .exp-date { font-size: 12px; color: var(--muted); }
+  /* nav */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; display: flex;
+    background: rgba(255, 253, 248, .96); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav button {
+    flex: 1; border: none; background: none; font-size: 11px; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-weight: 600;
+  }
+  nav button .ic { font-size: 22px; }
+  nav button.active { color: var(--ocean-deep); }
+  .page { display: none; } .page.active { display: block; }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 14px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌴 Fuerteventura</h1>
+  <div class="sub" id="trip-sub">Persönlicher Reiseplan · lokal auf diesem Gerät</div>
+</header>
+<main>
+
+  <!-- START -->
+  <section class="page active" id="page-start">
+    <div class="card">
+      <div id="countdown"></div>
+    </div>
+    <div class="card">
+      <h2>🧭 Mein Reiseplan</h2>
+      <p class="progress-note">Der persönliche Reiseplan bleibt lokal auf diesem Gerät. Es wird nichts hochgeladen.</p>
+      <button class="btn" type="button" onclick="document.getElementById('trip-file').click()">🔒 Privaten Reiseplan importieren</button>
+      <input type="file" id="trip-file" accept=".json,application/json" hidden onchange="readPrivateTrip(this)">
+      <p id="trip-status" class="progress-note" role="status" aria-live="polite"></p>
+      <div id="trip-route"></div>
+    </div>
+    <div class="card">
+      <h2>Wetter heute</h2>
+      <div class="wx-grid" id="wx-grid">
+        <div class="wx"><div class="place">🏔️ Sarnthein</div><div class="empty">lädt…</div></div>
+        <div class="wx"><div class="place">🏖️ Corralejo</div><div class="empty">lädt…</div></div>
+      </div>
+      <div class="wx-diff" id="wx-diff"></div>
+      <div class="wx-upd" id="wx-upd"></div>
+    </div>
+    <div class="card" id="quickstats"></div>
+  </section>
+
+  <!-- PACKLISTE -->
+  <section class="page" id="page-pack">
+    <div class="card">
+      <h2>🧳 Packliste</h2>
+      <div class="progress-note" id="pack-note"></div>
+      <div class="bar"><div id="pack-bar" style="width:0%"></div></div>
+      <div class="filters" id="pack-filters">
+        <button class="active" onclick="setPackFilter('alle')">Alle</button>
+        <button onclick="setPackFilter('koffer')">✈️ Koffer</button>
+        <button onclick="setPackFilter('paket')">📦 Paket</button>
+      </div>
+      <div class="progress-note">Tipp: ✈️/📦 antippen, um einen Artikel zwischen Koffer und Voraus-Paket zu wechseln</div>
+      <div class="pack-import">
+        <div class="pack-import-actions">
+          <button type="button" class="btn" onclick="document.getElementById('pack-import-file').click()">📥 Packliste importieren</button>
+          <button type="button" class="btn ghost" id="pack-undo" onclick="undoPackImport()" hidden>Import rückgängig</button>
+        </div>
+        <input type="file" id="pack-import-file" accept=".json,application/json" hidden onchange="readPackImport(this)">
+        <div class="pack-import-status" id="pack-import-status" role="status" aria-live="polite"></div>
+      </div>
+      <div id="pack-list" style="margin-top:8px"></div>
+      <div class="addline">
+        <select id="pack-cat"></select>
+        <select id="pack-mode" style="flex:0 0 64px">
+          <option value="koffer">✈️</option>
+          <option value="paket">📦</option>
+        </select>
+        <input id="pack-new" placeholder="Neuer Eintrag…" enterkeyhint="done">
+        <button class="btn" onclick="addPack()">＋</button>
+      </div>
+      <div style="margin-top:12px; text-align:right">
+        <button class="btn ghost" onclick="resetPack()">Alle Haken zurücksetzen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📦 Paket vorausschicken</h2>
+      <div class="info-txt">
+        <p id="trip-parcel-status"></p>
+        <p>Alles mit 📦 kommt ins Paket und wird <b>ca. 3–4 Wochen vor Abflug</b> (Anfang Dezember) ans Hotel geschickt.</p>
+        <div class="addr" id="trip-parcel-address" style="white-space:pre-line"></div>
+        <p>✅ Vorher das Hotel per E-Mail informieren, dass ein Paket für dich ankommt — und die Sendungsnummer aufheben.</p>
+        <p class="warn">⚠️ Wichtig: Die Kanaren sind Sonder-Zollgebiet (nicht im EU-Mehrwertsteuerraum). Pakete aus Italien laufen durch den Zoll und können dort liegen bleiben. Deshalb: früh abschicken, Inhalt ehrlich als „persönliche Gebrauchsgegenstände, kein Verkauf" mit niedrigem Wert deklarieren, und keine teure Elektronik ins Paket legen. Adresse vor dem Versand kurz beim Hotel bestätigen lassen.</p>
+        <p>📷 <b>Foto-Gedächtnis:</b> Vor dem Zukleben den offenen Karton fotografieren — dann weißt du unterwegs genau, was im Paket ist.</p>
+        <div class="photo-grid" id="photo-grid"></div>
+        <button class="btn" onclick="document.getElementById('photo-file').click()">📷 Foto hinzufügen</button>
+        <input id="photo-file" type="file" accept="image/*" multiple hidden onchange="addPhotos(this.files)">
+      </div>
+    </div>
+    <div class="card">
+      <h2>🔒 Zimmer-Sicherheit</h2>
+      <div class="info-txt">
+        <p><b>Tür (von innen, nachts):</b> Türblockierer mit Alarm unter die Klinke bzw. unter das Türblatt klemmen — hält die Tür mechanisch zu und heult bei Druck los. Zusätzlich ein tragbares Reise-Türschloss ins Schließblech einhängen, wenn die Tür das zulässt.</p>
+        <p><b>Fenster &amp; Balkon-/Terrassentür:</b> Batteriebetriebene Alarm-Sensoren zum Ankleben (lösen bei Öffnen/Erschütterung aus) plus Keile in die Laufschiene der Schiebetür legen. Nichts wird gebohrt oder beschädigt — beim Abreisen einfach wieder abziehen.</p>
+        <p><b>Tagsüber/Strand:</b> Wertsachen in den Zimmersafe; was nicht hineinpasst, in einen abschließbaren Pacsafe-Sack, mit Stahlnetz an ein festes Möbelstück geschlossen.</p>
+        <p>Die passenden Artikel stehen unten in der Packliste unter „Sicherheit" — die schwereren davon einfach mit 📦 markieren und im Paket vorausschicken.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUSFLÜGE -->
+  <section class="page" id="page-ideas">
+    <div class="card">
+      <h2>🗺️ Ausflüge &amp; Ideen</h2>
+      <div class="progress-note">❤️ = wollen wir machen &nbsp;·&nbsp; Haken = gemacht</div>
+      <div id="idea-list"></div>
+      <div class="addline">
+        <input id="idea-new" placeholder="Eigene Idee…" enterkeyhint="done">
+        <select id="idea-tag">
+          <option>Ausflug</option><option>Strand</option><option>Natur</option><option>Essen</option>
+        </select>
+        <button class="btn" onclick="addIdea()">＋</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section class="page" id="page-budget">
+    <div class="card">
+      <h2>💶 Urlaubsbudget</h2>
+      <div class="bud-sum" id="bud-sum"></div>
+      <div class="bar"><div id="bud-bar" style="width:0%"></div></div>
+      <div class="addline">
+        <input id="bud-plan" type="number" inputmode="decimal" placeholder="Geplantes Budget in €">
+        <button class="btn" onclick="setPlan()">Speichern</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ausgaben</h2>
+      <div id="exp-list"></div>
+      <div class="addline">
+        <input id="exp-txt" placeholder="Was?" enterkeyhint="next">
+        <input id="exp-amt" type="number" inputmode="decimal" placeholder="€" style="flex:0 0 84px">
+        <button class="btn" onclick="addExp()">＋</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<div class="photo-view" id="photo-view" onclick="if(event.target===this)closePhoto()">
+  <img id="pv-img" alt="Paket-Foto">
+  <div class="pv-date" id="pv-date"></div>
+  <div class="pv-btns">
+    <button class="btn ghost" onclick="closePhoto()">Schließen</button>
+    <button class="btn danger" onclick="delPhoto()">🗑 Löschen</button>
+  </div>
+</div>
+<nav>
+  <button id="nav-start" class="active" onclick="go('start')"><span class="ic">☀️</span>Start</button>
+  <button id="nav-pack" onclick="go('pack')"><span class="ic">🧳</span>Packliste</button>
+  <button id="nav-ideas" onclick="go('ideas')"><span class="ic">🗺️</span>Ausflüge</button>
+  <button id="nav-budget" onclick="go('budget')"><span class="ic">💶</span>Budget</button>
+</nav>
+
+<script>
+const LS_KEY = 'fuerte-v1';
+const TRIP_KEY = 'fuerte-private-trip-v1';
+function validTripDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Ungültiges Datum.');
+  const d = new Date(value + 'T00:00:00Z');
+  if (isNaN(d) || d.toISOString().slice(0,10) !== value) throw new Error('Ungültiges Datum.');
+  return d;
+}
+function validateTrip(data) {
+  if (!data || data.format !== 'fuerteventura-trip-v1' || !Array.isArray(data.route) || !data.route.length || data.route.length > 200) throw new Error('Ungültige Reiseplan-Datei.');
+  const start = validTripDate(data.departure), end = validTripDate(data.return), planned = validTripDate(data.planStart);
+  if (end < start || end - start > 3660 * 86400000 || planned >= start) throw new Error('Ungültiger Reisezeitraum.');
+  const str = (v, max) => { if (typeof v !== 'string' || v.length > max) throw new Error('Ungültiger Text.'); return v; };
+  const route = data.route.map(r => {
+    if (!r || typeof r !== 'object') throw new Error('Ungültiger Reiseabschnitt.');
+    return typeof r.day === 'string' ? { day: str(r.day, 300) } : { time: str(r.time, 80), icon: str(r.icon, 30), text: str(r.text, 5000) };
+  });
+  return { format: data.format, departure: data.departure, return: data.return, planStart: data.planStart,
+    subtitle: str(data.subtitle, 500), route, parcelStatus: str(data.parcelStatus, 1000), parcelAddress: str(data.parcelAddress, 1500) };
+}
+let privateTrip = null;
+try { const stored = localStorage.getItem(TRIP_KEY); if (stored) privateTrip = validateTrip(JSON.parse(stored)); } catch (e) {}
+function renderPrivateTrip() {
+  const subtitle = document.getElementById('trip-sub');
+  subtitle.textContent = privateTrip ? privateTrip.subtitle : 'Persönlicher Reiseplan · lokal auf diesem Gerät';
+  document.getElementById('trip-route').innerHTML = privateTrip
+    ? privateTrip.route.map(r => r.day !== undefined
+      ? '<div class="leg-day">' + esc(r.day) + '</div>'
+      : '<div class="leg"><div class="tm">' + esc(r.time) + '</div><div class="ic2">' + esc(r.icon) + '</div><div class="what" style="white-space:pre-line">' + esc(r.text) + '</div></div>').join('')
+    : '<div class="empty">Importiere deinen privaten Reiseplan, um Reisedaten und Hotelinformationen anzuzeigen.</div>';
+  document.getElementById('trip-parcel-status').textContent = privateTrip ? privateTrip.parcelStatus : 'Paketstatus: persönlicher Reiseplan noch nicht importiert.';
+  document.getElementById('trip-parcel-address').textContent = privateTrip ? privateTrip.parcelAddress : 'Die private Lieferadresse erscheint nach dem Import.';
+}
+async function readPrivateTrip(input) {
+  const file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  const status = document.getElementById('trip-status');
+  try {
+    if (file.size > 256 * 1024) throw new Error('Die Datei ist zu groß.');
+    const next = validateTrip(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
+    if (privateTrip && !confirm('Den bisherigen privaten Reiseplan auf diesem Gerät ersetzen? Die Packliste bleibt unverändert.')) return;
+    localStorage.setItem(TRIP_KEY, JSON.stringify(next));
+    privateTrip = next;
+    renderPrivateTrip(); renderCountdown();
+    status.textContent = 'Reiseplan lokal gespeichert. Packliste unverändert.';
+  } catch (error) { status.textContent = 'Import nicht möglich: ' + (error instanceof SyntaxError ? 'Ungültige JSON-Datei.' : error.message); }
+}
+
+/* ---------- state ---------- */
+function uid() { return 'x' + Math.random().toString(36).slice(2, 9); }
+
+/* Eintrag als String = ✈️ Koffer, als [Text, true] = 📦 Paket vorausschicken */
+const PACK_SEED = {
+  'Dokumente': ['Personalausweis / Reisepass', 'Flugtickets & Boarding-Pässe', 'Barceló-Buchungsbestätigung', 'Europäische Krankenversicherungskarte', 'Kreditkarte + etwas Bargeld', 'Führerschein (falls Mietwagen)'],
+  'Kleidung': ['T-Shirts & Polos', 'Kurze Hosen', 'Badehose', 'Lange Hose für abends', 'Leichte Jacke / Pulli (Winterabende!)', 'Sandalen', 'Turnschuhe', 'Sonnenhut / Kappe'],
+  'Strand': ['Sonnencreme LSF 50', 'After-Sun-Lotion', 'Sonnenbrille', 'Strandtasche', 'Badeschuhe', 'Schnorchel-Set'],
+  'Technik': ['iPhone + Ladekabel', 'Powerbank', 'Kopfhörer', 'Buch / E-Book', 'Steckdosen-Mehrfachstecker'],
+  'Gesundheit': ['Reiseapotheke', 'Persönliche Medikamente', 'Pflaster & Blasenpflaster', 'Desinfektionsgel', 'Mückenschutz'],
+  'Vorrat für 1 Monat': [
+    ['Mundspülung (großer Behälter)', true],
+    ['Zahnpasta-Vorrat', true],
+    ['Duschgel & Shampoo (Monatsvorrat)', true],
+    ['Sonnencreme-Nachschub (2–3 Flaschen)', true],
+    ['Waschmittel für Handwäsche', true],
+    ['Rasierer-Klingen / Rasierschaum', true],
+    ['Taschentücher & Feuchttücher', true],
+  ],
+  'Sicherheit': [
+    ['Türblockierer mit Alarm (unter die Klinke)', true],
+    ['Tür-/Fensteralarme zum Ankleben (3–4 Stück, mit Batterien)', true],
+    ['Gummikeile für Tür & Schiebetür-Schiene (2–3 Stück)', true],
+    'Tragbares Reise-Türschloss (klein, ins Handgepäck)',
+    ['Pacsafe-Sack mit Stahlnetz für Wertsachen', true],
+  ],
+};
+const IDEA_SEED = [
+  ['Salinas del Carmen (Salzmuseum)', 'Historische Meersalz-Salinen an der Ostküste, ca. 50 Minuten südlich von Corralejo', 'Ausflug'],
+  ['Bootsausflug zur Isla de Lobos', 'Mit dem Boot vom Hafen Corralejo zur kleinen Naturinsel — wandern und schnorcheln', 'Ausflug'],
+  ['Dünen von Corralejo', 'Sahara-Feeling im Naturpark, gleich südlich vom Hotel', 'Natur'],
+  ['Betancuria', 'Malerisches Bergdorf, die alte Inselhauptstadt', 'Ausflug'],
+  ['Mirador Morro Velosa', 'Panoramablick über die halbe Insel, nahe Betancuria', 'Natur'],
+  ['Ajuy & die Piratenhöhlen', 'Schwarzer Strand und Höhlen an der Westküste', 'Natur'],
+  ['El Cotillo', 'Türkisblaue Lagunen, ruhig zum Baden', 'Strand'],
+  ['Playa de Cofete', 'Wilder, endloser Traumstrand hinter den Bergen im Süden (Tagesausflug)', 'Strand'],
+  ['Oasis Wildlife Fuerteventura', 'Großer Tierpark in La Lajita — Giraffen, Erdmännchen & Botanik', 'Ausflug'],
+  ['Puerto del Rosario', 'Hauptstadt-Bummel: Hafenpromenade und Skulpturenweg', 'Ausflug'],
+  ['Fischessen am Hafen von Corralejo', 'Frischen Fisch in den Lokalen am alten Hafen probieren', 'Essen'],
+  ['Tagesausflug nach Lanzarote', 'Fähre ab Corralejo nach Playa Blanca, nur ca. 30 Minuten Überfahrt', 'Ausflug'],
+  ['Tapas-Abend an der Promenade', 'Papas arrugadas mit Mojo-Soßen und kanarischen Käse probieren', 'Essen'],
+  ['Sundowner mit Meerblick', 'Einen Abend den Sonnenuntergang mit Cocktail an der Strandpromenade genießen', 'Essen'],
+  ['Streifenhörnchen beobachten', 'Die frechen Atlashörnchen sieht man überall an den Aussichtspunkten', 'Natur'],
+];
+
+function seedPack(onlyCats) {
+  const pack = [];
+  for (const [cat, items] of Object.entries(PACK_SEED)) {
+    if (onlyCats && !onlyCats.includes(cat)) continue;
+    for (const it of items) {
+      const [text, ship] = Array.isArray(it) ? it : [it, false];
+      pack.push({ id: uid(), cat, text, ship: !!ship, done: false });
+    }
+  }
+  return pack;
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && s.version === 2) {
+      // Ältere Ausflugstipps in der gespeicherten Liste anpassen (Herzchen/Haken bleiben)
+      const fix = {
+        'Salinas del Carmen (Salzmuseum)': IDEA_SEED[0],
+        'Katamaran-Tour ab Caleta de Fuste': IDEA_SEED[1],
+        'Dünen von Corralejo': IDEA_SEED[2],
+        'Fischessen am Hafen von Caleta': IDEA_SEED[10],
+        'La Frasquita': IDEA_SEED[11],
+      };
+      (s.ideas || []).forEach(i => { const f = fix[i.title]; if (f) { i.title = f[0]; i.desc = f[1]; i.tag = f[2]; } });
+      s.version = 3;
+      return s;
+    }
+    if (s && s.version === 3) return s;
+    if (s && s.version === 1) {
+      // Bestehende Liste behalten, neue Felder & Kategorien ergänzen
+      s.pack.forEach(p => { if (typeof p.ship !== 'boolean') p.ship = false; });
+      s.pack.push(...seedPack(['Vorrat für 1 Monat', 'Sicherheit']));
+      s.version = 3;
+      return s;
+    }
+  } catch (e) {}
+  const ideas = IDEA_SEED.map(([t, d, tag]) => ({ id: uid(), title: t, desc: d, tag, fav: false, done: false }));
+  return { version: 3, pack: seedPack(), ideas, budget: { plan: 0, expenses: [] } };
+}
+let state = load();
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); render(); }
+
+/* ---------- navigation ---------- */
+function go(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  document.getElementById('nav-' + p).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ---------- countdown ---------- */
+function fmtN(n) { return String(n).padStart(2, '0'); }
+function renderCountdown() {
+  const el = document.getElementById('countdown');
+  if (!privateTrip) { el.innerHTML = '<div class="empty">Reisedaten importieren, um den Countdown zu aktivieren.</div>'; return; }
+  const DEPART = new Date(privateTrip.departure + 'T00:00:00');
+  const RETURN = new Date(privateTrip.return + 'T23:59:59');
+  const PLAN_START = new Date(privateTrip.planStart + 'T00:00:00');
+  const TRIP_DAYS = Math.round((validTripDate(privateTrip.return) - validTripDate(privateTrip.departure)) / 86400000) + 1;
+  const departureLabel = privateTrip.departure.split('-').reverse().join('.');
+  const returnLabel = privateTrip.return.split('-').reverse().join('.');
+  const now = new Date();
+  if (now < DEPART) {
+    const ms = DEPART - now;
+    const days = Math.floor(ms / 86400000);
+    const h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
+    const weeks = Math.floor(days / 7), rest = days % 7;
+    const total = DEPART - PLAN_START;
+    const pct = Math.min(100, Math.max(0, (now - PLAN_START) / total * 100));
+    el.innerHTML = `
+      <div class="bigdays"><div class="num">${days}</div><div class="lbl">Tage bis Fuerteventura ✈️</div></div>
+      <div class="hms">${fmtN(h)} : ${fmtN(m)} : ${fmtN(s)}</div>
+      <div class="weeks">${weeks} Wochen und ${rest} Tag${rest === 1 ? '' : 'e'} — Abflug am ${departureLabel}</div>
+      <div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="bar-lbl"><span>Vorfreude</span><span>${pct.toFixed(0)} %</span></div>`;
+  } else if (now <= RETURN) {
+    const dayN = Math.min(TRIP_DAYS, Math.floor((now - DEPART) / 86400000) + 1);
+    const left = TRIP_DAYS - dayN;
+    el.innerHTML = `
+      <div class="bigdays"><div class="num">Tag ${dayN}</div><div class="lbl">von ${TRIP_DAYS} auf der Insel 🏝️</div></div>
+      <div class="weeks">Noch ${left} Tag${left === 1 ? '' : 'e'} Urlaub — genieß es!</div>
+      <div class="bar"><div style="width:${(dayN / TRIP_DAYS * 100).toFixed(1)}%"></div></div>`;
+  } else {
+    el.innerHTML = `
+      <div class="bigdays"><div class="num">🌅</div><div class="lbl">Schön war's! ${departureLabel} – ${returnLabel}</div></div>
+      <div class="weeks">Zeit, den nächsten Urlaub zu planen …</div>`;
+  }
+}
+setInterval(renderCountdown, 1000);
+
+/* ---------- weather ---------- */
+const WMO = {
+  0: ['☀️', 'Klar'], 1: ['🌤️', 'Meist klar'], 2: ['⛅', 'Teils bewölkt'], 3: ['☁️', 'Bedeckt'],
+  45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Nebel'], 51: ['🌦️', 'Niesel'], 53: ['🌦️', 'Niesel'], 55: ['🌧️', 'Niesel'],
+  61: ['🌧️', 'Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'Starkregen'], 66: ['🌧️', 'Eisregen'], 67: ['🌧️', 'Eisregen'],
+  71: ['🌨️', 'Schnee'], 73: ['🌨️', 'Schnee'], 75: ['❄️', 'Schnee'], 77: ['🌨️', 'Schnee'],
+  80: ['🌦️', 'Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['🌨️', 'Schneeschauer'],
+  95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter'], 99: ['⛈️', 'Gewitter']
+};
+function wmo(c) { return WMO[c] || ['🌡️', '']; }
+const PLACES = [
+  { name: '🏔️ Sarnthein', lat: 46.642, lon: 11.356 },
+  { name: '🏖️ Corralejo', lat: 28.730, lon: -13.867 },
+];
+const DAYN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+function renderWeather(data, fromCache) {
+  const grid = document.getElementById('wx-grid');
+  grid.innerHTML = '';
+  const nowTemps = [];
+  data.forEach((d, i) => {
+    const [ic, desc] = wmo(d.current.weather_code);
+    nowTemps.push(d.current.temperature_2m);
+    let days = '';
+    for (let k = 1; k <= 4; k++) {
+      const dt = new Date(d.daily.time[k] + 'T12:00:00');
+      const [di] = wmo(d.daily.weather_code[k]);
+      days += `<div class="day"><span class="dn">${DAYN[dt.getDay()]}</span><span>${di}</span>
+        <span class="mm">${Math.round(d.daily.temperature_2m_max[k])}° / ${Math.round(d.daily.temperature_2m_min[k])}°</span></div>`;
+    }
+    grid.innerHTML += `<div class="wx">
+      <div class="place">${PLACES[i].name}</div>
+      <div class="now">${ic} ${Math.round(d.current.temperature_2m)}°<small></small></div>
+      <div class="desc">${desc} · max ${Math.round(d.daily.temperature_2m_max[0])}° / min ${Math.round(d.daily.temperature_2m_min[0])}°</div>
+      ${days}</div>`;
+  });
+  const diff = Math.round(nowTemps[1] - nowTemps[0]);
+  document.getElementById('wx-diff').innerHTML = diff > 0
+    ? `Auf Fuerteventura ist es gerade <b>${diff}° wärmer</b> als in Sarnthein 😎`
+    : (diff < 0 ? `In Sarnthein ist es gerade ${-diff}° wärmer — selten genug!` : 'Gerade exakt gleich warm — Unentschieden!');
+  document.getElementById('wx-upd').textContent = (fromCache ? 'Offline · Stand: ' : 'Stand: ') +
+    new Date(data[0]._ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+}
+async function loadWeather() {
+  try {
+    const res = await Promise.all(PLACES.map(p =>
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}` +
+        `&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=5`)
+        .then(r => r.json())));
+    res.forEach(r => r._ts = Date.now());
+    localStorage.setItem('fuerte-wx', JSON.stringify(res));
+    renderWeather(res, false);
+  } catch (e) {
+    try { const c = JSON.parse(localStorage.getItem('fuerte-wx')); if (c) renderWeather(c, true); } catch (e2) {}
+  }
+}
+loadWeather();
+setInterval(loadWeather, 30 * 60 * 1000);
+
+/* ---------- packliste ---------- */
+let packFilter = 'alle';
+function setPackFilter(f) {
+  packFilter = f;
+  document.querySelectorAll('#pack-filters button').forEach((b, i) =>
+    b.classList.toggle('active', ['alle', 'koffer', 'paket'][i] === f));
+  // Auswahl ✈️/📦 der Eingabezeile folgt dem aktiven Filter
+  if (f !== 'alle') document.getElementById('pack-mode').value = f;
+  renderPack();
+}
+function renderPack() {
+  const list = document.getElementById('pack-list');
+  const cats = [...new Set(state.pack.map(p => p.cat))];
+  const visible = p => packFilter === 'alle' || (packFilter === 'paket') === !!p.ship;
+  list.innerHTML = cats.map(cat => {
+    const items = state.pack.filter(p => p.cat === cat && visible(p));
+    if (!items.length) return '';
+    return `<div class="cat-h">${esc(cat)}</div>` + items.map(p =>
+      `<div class="row ${p.done ? 'done' : ''}">
+        <div class="chk" onclick="togglePack('${p.id}')">${p.done ? '✓' : ''}</div>
+        <div class="txt" onclick="togglePack('${p.id}')">${esc(p.text)}</div>
+        <button class="mode ${p.ship ? 'ship' : ''}" onclick="toggleShip('${p.id}')" title="Koffer / Paket">${p.ship ? '📦' : '✈️'}</button>
+        <button class="del" onclick="delPack('${p.id}')">✕</button>
+      </div>`).join('');
+  }).join('') || '<div class="empty">Nichts in dieser Ansicht</div>';
+  const done = state.pack.filter(p => p.done).length;
+  const shipTotal = state.pack.filter(p => p.ship).length;
+  const shipDone = state.pack.filter(p => p.ship && p.done).length;
+  const pct = state.pack.length ? done / state.pack.length * 100 : 0;
+  document.getElementById('pack-note').textContent =
+    `${done} von ${state.pack.length} erledigt · 📦 Paket: ${shipDone} von ${shipTotal}`;
+  document.getElementById('pack-bar').style.width = pct + '%';
+  const sel = document.getElementById('pack-cat');
+  const options = cats.length ? cats : ['Sonstiges'];
+  if (JSON.stringify(Array.from(sel.options, o => o.value)) !== JSON.stringify(options)) {
+    const current = sel.value;
+    sel.replaceChildren(...options.map(c => new Option(c, c)));
+    if (options.includes(current)) sel.value = current;
+  }
+  document.getElementById('pack-undo').hidden = !Array.isArray(state.packBeforeImport);
+}
+function togglePack(id) { const p = state.pack.find(x => x.id === id); if (p) { p.done = !p.done; save(); } }
+function toggleShip(id) { const p = state.pack.find(x => x.id === id); if (p) { p.ship = !p.ship; save(); } }
+function delPack(id) { state.pack = state.pack.filter(x => x.id !== id); save(); }
+function addPack() {
+  const inp = document.getElementById('pack-new');
+  const t = inp.value.trim(); if (!t) return;
+  const ship = document.getElementById('pack-mode').value === 'paket';
+  state.pack.push({ id: uid(), cat: document.getElementById('pack-cat').value, text: t, ship, done: false });
+  inp.value = '';
+  // Sicherstellen, dass der neue Eintrag in der aktuellen Ansicht sichtbar ist
+  if (packFilter !== 'alle' && (packFilter === 'paket') !== ship) setPackFilter(ship ? 'paket' : 'koffer');
+  save();
+}
+function resetPack() { state.pack.forEach(p => p.done = false); save(); }
+
+/* ---------- packing-list JSON import (device only) ---------- */
+function parsePackImport(raw) {
+  const data = JSON.parse(raw.replace(/^\uFEFF/, ''));
+  if (!data || data.format !== 'fuerteventura-pack-v1' ||
+      !Array.isArray(data.items) || !data.items.length || data.items.length > 1000 ||
+      (data.replace !== undefined && (!Array.isArray(data.replace) || data.replace.length > 1000))) {
+    throw new Error('Das Dateiformat ist nicht gültig.');
+  }
+  const clean = (value, label, optional = false) => {
+    if (optional && (value === undefined || value === null)) return '';
+    if (typeof value !== 'string' || value.length > 250 || (!optional && !value.trim())) {
+      throw new Error(label + ' ist nicht gültig.');
+    }
+    return value.trim();
+  };
+  const items = data.items.map(item => {
+    if (!item || !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 9999) {
+      throw new Error('Eine Mengenangabe ist nicht gültig.');
+    }
+    const cat = clean(item.category, 'Kategorie');
+    const name = clean(item.item, 'Gegenstand');
+    const desc = clean(item.description, 'Beschreibung', true);
+    const unit = clean(item.unit, 'Einheit');
+    const text = item.quantity + ' ' + unit + ' – ' + name + (desc ? ' · ' + desc : '');
+    return { cat, text };
+  });
+  const replace = (data.replace || []).map(item => {
+    if (!item) throw new Error('Eine Ersetzungsangabe ist nicht gültig.');
+    return { cat: clean(item.category, 'Kategorie'), text: clean(item.text, 'Gegenstand') };
+  });
+  return { items, replace };
+}
+function planPackImport(pack, data) {
+  const key = p => JSON.stringify([p.cat, p.text]);
+  // Only exact, explicitly listed old entries are replaced. All other data stays.
+  const allowed = new Set(seedPack().map(key));
+  const replacements = new Set(data.replace.map(key).filter(k => allowed.has(k)));
+  const kept = pack.filter(p => !replacements.has(key(p)));
+  const keys = new Set(kept.map(key));
+  const newItems = [];
+  for (const item of data.items) {
+    const k = key(item);
+    if (!keys.has(k)) {
+      keys.add(k);
+      newItems.push({ id: uid(), cat: item.cat, text: item.text, ship: false, done: true });
+    }
+  }
+  return { pack: kept.concat(newItems), added: newItems.length, removed: pack.length - kept.length };
+}
+function showPackImportStatus(message, error = false) {
+  const status = document.getElementById('pack-import-status');
+  status.textContent = message;
+  status.classList.toggle('error', error);
+}
+async function readPackImport(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new Error('Die Datei ist zu groß.');
+    const data = parsePackImport(await file.text());
+    const plan = planPackImport(state.pack, data);
+    if (!plan.added && !plan.removed) {
+      showPackImportStatus('Diese Packliste ist bereits vorhanden.');
+      return;
+    }
+    if (!confirm(plan.added + ' neue Einträge als gepackt im Koffer markieren und ' +
+        plan.removed + ' allgemeine Einträge ersetzen? Alle anderen Einträge bleiben erhalten.')) {
+      showPackImportStatus('Import abgebrochen.');
+      return;
+    }
+    // Commit local state only after storage succeeds; never upload the file.
+    const next = { ...state, pack: plan.pack, packBeforeImport: state.pack.map(p => ({ ...p })) };
+    localStorage.setItem(LS_KEY, JSON.stringify(next));
+    state = next;
+    setPackFilter('alle');
+    renderQuick();
+    showPackImportStatus(plan.added + ' Einträge importiert · ' + plan.removed + ' ersetzt.');
+  } catch (error) {
+    showPackImportStatus('Import nicht möglich: ' + (error instanceof SyntaxError ? 'Ungültige JSON-Datei.' : error.message), true);
+  }
+}
+function undoPackImport() {
+  if (!Array.isArray(state.packBeforeImport)) return;
+  if (!confirm('Letzten Import rückgängig machen? Änderungen an der Packliste nach diesem Import gehen dabei verloren.')) return;
+  try {
+    const next = { ...state, pack: state.packBeforeImport };
+    delete next.packBeforeImport;
+    localStorage.setItem(LS_KEY, JSON.stringify(next));
+    state = next;
+    setPackFilter('alle');
+    renderQuick();
+    showPackImportStatus('Letzter Import rückgängig gemacht.');
+  } catch (error) {
+    showPackImportStatus('Rückgängig nicht möglich: ' + error.message, true);
+  }
+}
+
+/* ---------- paket-fotos ---------- */
+const PHOTO_KEY = 'fuerte-photos';
+let photos = [];
+try { photos = JSON.parse(localStorage.getItem(PHOTO_KEY)) || []; } catch (e) {}
+function savePhotos() {
+  try { localStorage.setItem(PHOTO_KEY, JSON.stringify(photos)); }
+  catch (e) { alert('Speicher voll — bitte zuerst ein altes Foto löschen.'); photos.pop(); }
+  renderPhotos();
+}
+function renderPhotos() {
+  const grid = document.getElementById('photo-grid');
+  grid.innerHTML = photos.map((p, i) =>
+    `<div class="photo-thumb" onclick="openPhoto(${i})">
+      <img src="${p.data}" alt="Paket-Foto ${i + 1}">
+      <div class="pd">${p.date}</div>
+    </div>`).join('');
+}
+function addPhotos(files) {
+  [...files].forEach(f => {
+    const reader = new FileReader();
+    reader.onload = () => shrinkPhoto(reader.result);
+    reader.readAsDataURL(f);
+  });
+  document.getElementById('photo-file').value = '';
+}
+function shrinkPhoto(dataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    const MAX = 1400;
+    const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photos.push({ data: c.toDataURL('image/jpeg', 0.72), date: new Date().toLocaleDateString('de-DE') });
+    savePhotos();
+  };
+  img.src = dataUrl;
+}
+let pvIndex = -1;
+function openPhoto(i) {
+  pvIndex = i;
+  document.getElementById('pv-img').src = photos[i].data;
+  document.getElementById('pv-date').textContent = 'Aufgenommen am ' + photos[i].date;
+  document.getElementById('photo-view').classList.add('open');
+}
+function closePhoto() { document.getElementById('photo-view').classList.remove('open'); pvIndex = -1; }
+function delPhoto() {
+  if (pvIndex < 0) return;
+  if (!confirm('Dieses Foto wirklich löschen?')) return;
+  photos.splice(pvIndex, 1);
+  closePhoto(); savePhotos();
+}
+
+/* ---------- ideen ---------- */
+function renderIdeas() {
+  const list = document.getElementById('idea-list');
+  const sorted = [...state.ideas].sort((a, b) => (b.fav - a.fav) || (a.done - b.done));
+  list.innerHTML = sorted.map(i =>
+    `<div class="idea ${i.done ? 'done' : ''}">
+      <div class="idea-top">
+        <div class="chk" onclick="toggleIdea('${i.id}','done')">${i.done ? '✓' : ''}</div>
+        <div class="t">${esc(i.title)}</div>
+        <span class="tag ${i.tag}">${i.tag}</span>
+        <button class="heart ${i.fav ? 'on' : ''}" onclick="toggleIdea('${i.id}','fav')">❤️</button>
+        ${i.own ? `<button class="del" onclick="delIdea('${i.id}')">✕</button>` : ''}
+      </div>
+      ${i.desc ? `<div class="d">${esc(i.desc)}</div>` : ''}
+    </div>`).join('');
+}
+function toggleIdea(id, k) { const i = state.ideas.find(x => x.id === id); if (i) { i[k] = !i[k]; save(); } }
+function delIdea(id) { state.ideas = state.ideas.filter(x => x.id !== id); save(); }
+function addIdea() {
+  const inp = document.getElementById('idea-new');
+  const t = inp.value.trim(); if (!t) return;
+  state.ideas.push({ id: uid(), title: t, desc: '', tag: document.getElementById('idea-tag').value, fav: true, done: false, own: true });
+  inp.value = ''; save();
+}
+
+/* ---------- budget ---------- */
+function eur(n) { return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function renderBudget() {
+  const spent = state.budget.expenses.reduce((s, e) => s + e.amt, 0);
+  const plan = state.budget.plan || 0;
+  const rest = plan - spent;
+  document.getElementById('bud-sum').innerHTML = `
+    <div><div class="v">${eur(plan)}</div><div class="l">Geplant</div></div>
+    <div><div class="v">${eur(spent)}</div><div class="l">Ausgegeben</div></div>
+    <div class="rest ${rest < 0 ? 'neg' : ''}"><div class="v">${eur(rest)}</div><div class="l">Übrig</div></div>`;
+  document.getElementById('bud-bar').style.width = plan ? Math.min(100, spent / plan * 100) + '%' : '0%';
+  const list = document.getElementById('exp-list');
+  if (!state.budget.expenses.length) { list.innerHTML = '<div class="empty">Noch keine Ausgaben — gut so! 😄</div>'; return; }
+  list.innerHTML = [...state.budget.expenses].reverse().map(e =>
+    `<div class="row">
+      <div class="txt">${esc(e.text)}<div class="exp-date">${e.date}</div></div>
+      <div class="exp-amt">${eur(e.amt)}</div>
+      <button class="del" onclick="delExp('${e.id}')">✕</button>
+    </div>`).join('');
+}
+function setPlan() {
+  const v = parseFloat(document.getElementById('bud-plan').value.replace(',', '.'));
+  if (!isNaN(v) && v >= 0) { state.budget.plan = v; document.getElementById('bud-plan').value = ''; save(); }
+}
+function addExp() {
+  const t = document.getElementById('exp-txt').value.trim();
+  const v = parseFloat(document.getElementById('exp-amt').value.replace(',', '.'));
+  if (!t || isNaN(v)) return;
+  state.budget.expenses.push({ id: uid(), text: t, amt: v, date: new Date().toLocaleDateString('de-DE') });
+  document.getElementById('exp-txt').value = ''; document.getElementById('exp-amt').value = '';
+  save();
+}
+function delExp(id) { state.budget.expenses = state.budget.expenses.filter(x => x.id !== id); save(); }
+
+/* ---------- quickstats ---------- */
+function renderQuick() {
+  const packDone = state.pack.filter(p => p.done).length;
+  const favs = state.ideas.filter(i => i.fav && !i.done).length;
+  const spent = state.budget.expenses.reduce((s, e) => s + e.amt, 0);
+  document.getElementById('quickstats').innerHTML = `
+    <h2>Auf einen Blick</h2>
+    <div class="row"><span class="ic" style="font-size:20px">🧳</span><div class="txt">Packliste: ${packDone} / ${state.pack.length} erledigt · 📦 ${state.pack.filter(p => p.ship).length} Artikel im Voraus-Paket</div></div>
+    <div class="row"><span class="ic" style="font-size:20px">❤️</span><div class="txt">${favs} Ausflüge auf der Wunschliste</div></div>
+    <div class="row"><span class="ic" style="font-size:20px">💶</span><div class="txt">Bisher ${eur(spent)} ausgegeben${state.budget.plan ? ' von ' + eur(state.budget.plan) : ''}</div></div>`;
+}
+
+/* ---------- misc ---------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function render() { renderPrivateTrip(); renderCountdown(); renderPack(); renderIdeas(); renderBudget(); renderQuick(); renderPhotos(); }
+render();
+['pack-new', 'idea-new', 'exp-amt'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); ({ 'pack-new': addPack, 'idea-new': addIdea, 'exp-amt': addExp })[id](); }
+  }));
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
